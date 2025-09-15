@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>QR Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .row { margin-bottom: 10px; }
+        input { padding: 6px; margin-right: 6px; }
+        button { padding: 6px 12px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<h2>QR Generator</h2>
+
+<div id="pairs"></div>
+<button id="add">Add key/value</button>
+<br>
+<button id="generate">Generate & Download</button>
+
+<script>
+    const pairs = document.getElementById('pairs');
+
+    function addRow() {
+      const div = document.createElement('div');
+      div.className = 'row';
+      div.innerHTML = `
+        <input class="k" placeholder="Key" />
+        <input class="v" placeholder="Value" />
+        <button onclick="this.parentElement.remove()">x</button>
+      `;
+      pairs.appendChild(div);
+    }
+
+    document.getElementById('add').onclick = addRow;
+    addRow(); // start with one row
+
+    document.getElementById('generate').onclick = async () => {
+      const map = {};
+      document.querySelectorAll('.row').forEach(row => {
+        const key = row.querySelector('.k').value.trim();
+        const val = row.querySelector('.v').value.trim();
+        if (key) map[key] = val;
+      });
+
+      const resp = await fetch('/qr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(map)
+      });
+
+      if (!resp.ok) {
+        alert("Error: " + resp.status);
+        return;
+      }
+
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "qr.png";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+</script>
+</body>
+</html>
